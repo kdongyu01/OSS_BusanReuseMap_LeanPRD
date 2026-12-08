@@ -1,6 +1,3 @@
-# (가점 항목) PR마다 PRD 형식 검증을 자동 실행한다.
-# 강의 Section 08 "GitHub Actions로 메트릭 자동 수집"과 같은 원리:
-# 사람이 잊어도 파이프라인이 규격 위반을 잡는다.
 name: Validate PRD
 
 on:

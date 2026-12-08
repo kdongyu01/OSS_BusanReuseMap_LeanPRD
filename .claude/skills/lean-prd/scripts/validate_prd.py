@@ -36,10 +36,6 @@ import re
 import sys
 from pathlib import Path
 
-# ---------------------------------------------------------------------------
-# 규격 정의
-# ---------------------------------------------------------------------------
-
 FILES = [
     "00-overview.md",
     "01-problem-and-hypotheses.md",
@@ -80,10 +76,6 @@ MS_ID_RE = re.compile(r"\bMS\d+\b")
 P_ID_RE = re.compile(r"\bP\d+\b")
 NUMBER_RE = re.compile(r"\d")
 
-# ---------------------------------------------------------------------------
-# 결과 수집
-# ---------------------------------------------------------------------------
-
 
 class Report:
     def __init__(self) -> None:
@@ -107,7 +99,6 @@ def read(prd: Path, name: str) -> str:
 
 
 def section(text: str, heading: str) -> str:
-    """heading(예: '## 3. MVP 범위 (In / Out)') 아래부터 다음 같은 레벨 헤딩 전까지."""
     level = heading.split(" ")[0]
     lines = text.splitlines()
     out: list[str] = []
@@ -124,7 +115,6 @@ def section(text: str, heading: str) -> str:
 
 
 def table_rows(text: str) -> list[list[str]]:
-    """마크다운 표의 데이터 행(헤더·구분선 제외)을 셀 리스트로."""
     rows = []
     for line in text.splitlines():
         s = line.strip()
@@ -132,15 +122,9 @@ def table_rows(text: str) -> list[list[str]]:
             continue
         cells = [c.strip() for c in s.strip("|").split("|")]
         if all(re.fullmatch(r":?-{2,}:?", c) for c in cells if c):
-            continue  # 구분선
+            continue
         rows.append(cells)
-    # 첫 행은 헤더로 간주
     return rows[1:] if rows else []
-
-
-# ---------------------------------------------------------------------------
-# 기본 규칙
-# ---------------------------------------------------------------------------
 
 
 def rule_files_exist(prd: Path, r: Report) -> None:
@@ -184,7 +168,6 @@ def rule_required_headings(prd: Path, r: Report) -> None:
 def rule_no_placeholders(prd: Path, r: Report) -> None:
     for name in FILES:
         text = read(prd, name)
-        # HTML 주석 안의 안내문은 제외
         stripped = re.sub(r"<!--.*?-->", "", text, flags=re.S)
         ph = PLACEHOLDER_RE.findall(stripped)
         if ph:
@@ -210,11 +193,10 @@ def rule_hypothesis_references(prd: Path, r: Report) -> None:
         orphan = sorted(defined - refs)
         if orphan:
             r.fail(f"[H#] {name}: 가설 {', '.join(orphan)} 가 {label}에서 참조되지 않음")
-    # 정의되지 않은 H# 참조
     for name in FILES:
         refs = set(H_ID_RE.findall(read(prd, name)))
         unknown = sorted(refs - defined)
-        if unknown and name != "11-bml-log.md":  # 로그는 기각된 가설 이력을 가질 수 있음
+        if unknown and name != "11-bml-log.md":
             r.warn(f"[H#] {name}: 01에 없는 가설 참조 {', '.join(unknown)}")
     r.ok(f"[H#] 가설 {len(defined)}개 정의·참조 검사 완료")
 
@@ -230,7 +212,6 @@ def rule_metrics_cover_hypotheses(prd: Path, r: Report) -> None:
     missing = sorted(defined - covered)
     if missing:
         r.fail(f"[M#] 05 §2 지표 표에 가설 {', '.join(missing)} 를 검증하는 지표가 없음")
-    # 가설(H#)에 연결된 지표만 숫자 목표를 요구한다. Revenue처럼 "측정만" 하는 단계는 가설 열이 "—"이면 면제.
     linked = [row for row in rows if len(row) >= 8 and H_ID_RE.search(row[7])]
     no_num = [row[0] for row in linked if not NUMBER_RE.search(row[5])]
     if no_num:
@@ -289,7 +270,6 @@ def rule_milestones(prd: Path, r: Report) -> None:
     t09 = read(prd, "09-milestones.md")
     t10 = read(prd, "10-risks-and-pivot.md")
     blocks = re.split(r"^### (MS\d)", section(t09, "## 2. 마일스톤 상세"), flags=re.M)
-    # blocks = [pre, 'MS0', body, 'MS1', body, ...]
     ids = blocks[1::2]
     bodies = blocks[2::2]
     if len(ids) < 4:
@@ -351,23 +331,17 @@ BASE_RULES = [
     rule_bml_log,
 ]
 
-# ---------------------------------------------------------------------------
-# 학생 확장 지점 (과제 Part A-3): 커스텀 검사 규칙 3종 등록
-# ---------------------------------------------------------------------------
-
 EVENT_BULLET_RE = re.compile(r"^\s*[-*]\s*`([a-z][a-z0-9]*_[a-z0-9_]+)`", flags=re.M)
 EVENT_RE = re.compile(r"`([a-z][a-z0-9]*_[a-z0-9_]+)`")
 E_ID_RE = re.compile(r"\bE\d+\b")
 
 
 def _extract_events(text: str) -> set[str]:
-    """불릿 선두(`- `event_name``)가 있으면 이벤트명만 추출해 페이로드 속성 오탐을 방지한다."""
     bullets = set(EVENT_BULLET_RE.findall(text))
     return bullets if bullets else set(EVENT_RE.findall(text))
 
 
 def rule_events_match(prd: Path, r: Report) -> None:
-    """커스텀 1: 04 §3 비기능 요구사항의 이벤트 이름과 05 §4 측정 이벤트 이름이 1:1 일치하는지 검사."""
     s04 = section(read(prd, "04-requirements.md"), "## 3. 비기능 요구사항")
     s05 = section(read(prd, "05-metrics.md"), "## 4. 측정 방법과 이벤트")
     e04 = _extract_events(s04)
@@ -385,7 +359,6 @@ def rule_events_match(prd: Path, r: Report) -> None:
 
 
 def rule_team_fte_and_milestones(prd: Path, r: Report) -> None:
-    """커스텀 2: 07 §1 역할 표의 투입(FTE) 열에 숫자가 있고, 담당 마일스톤(MS#)이 연결되어 있는지 검사."""
     rows = table_rows(section(read(prd, "07-team.md"), "## 1. 역할과 책임"))
     if not rows:
         r.fail("[custom:team] 07 §1 역할 표를 찾지 못함")
@@ -403,7 +376,6 @@ def rule_team_fte_and_milestones(prd: Path, r: Report) -> None:
 
 
 def rule_experiment_thresholds(prd: Path, r: Report) -> None:
-    """커스텀 3: 06 §2에 E# 실험 블록이 존재하고, 06 §3 판단 기준 표의 통과/실패 임계값에 숫자가 있는지 검사."""
     t06 = read(prd, "06-experiment-plan.md")
     s06_design = section(t06, "## 2. 실험 설계")
     exp_ids = sorted(set(E_ID_RE.findall(s06_design)))
@@ -431,8 +403,6 @@ CUSTOM_RULES: list = [
     rule_experiment_thresholds,
 ]
 
-# ---------------------------------------------------------------------------
-
 
 def main(argv: list[str]) -> int:
     if len(argv) < 2:
@@ -448,7 +418,7 @@ def main(argv: list[str]) -> int:
     for rule in BASE_RULES + CUSTOM_RULES:
         try:
             rule(prd, r)
-        except Exception as e:  # 규칙 자체의 버그가 검증을 멈추지 않도록
+        except Exception as e:
             r.fail(f"[internal] {rule.__name__} 실행 오류: {e}")
 
     print(f"validate_prd — {prd}\n")
