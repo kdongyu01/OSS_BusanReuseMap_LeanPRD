@@ -355,16 +355,23 @@ BASE_RULES = [
 # 학생 확장 지점 (과제 Part A-3): 커스텀 검사 규칙 3종 등록
 # ---------------------------------------------------------------------------
 
+EVENT_BULLET_RE = re.compile(r"^\s*[-*]\s*`([a-z][a-z0-9]*_[a-z0-9_]+)`", flags=re.M)
 EVENT_RE = re.compile(r"`([a-z][a-z0-9]*_[a-z0-9_]+)`")
 E_ID_RE = re.compile(r"\bE\d+\b")
+
+
+def _extract_events(text: str) -> set[str]:
+    """불릿 선두(`- `event_name``)가 있으면 이벤트명만 추출해 페이로드 속성 오탐을 방지한다."""
+    bullets = set(EVENT_BULLET_RE.findall(text))
+    return bullets if bullets else set(EVENT_RE.findall(text))
 
 
 def rule_events_match(prd: Path, r: Report) -> None:
     """커스텀 1: 04 §3 비기능 요구사항의 이벤트 이름과 05 §4 측정 이벤트 이름이 1:1 일치하는지 검사."""
     s04 = section(read(prd, "04-requirements.md"), "## 3. 비기능 요구사항")
     s05 = section(read(prd, "05-metrics.md"), "## 4. 측정 방법과 이벤트")
-    e04 = set(EVENT_RE.findall(s04))
-    e05 = set(EVENT_RE.findall(s05))
+    e04 = _extract_events(s04)
+    e05 = _extract_events(s05)
     if not e04 or not e05:
         r.fail(f"[custom:events] 04 §3({len(e04)}개) 또는 05 §4({len(e05)}개)에 snake_case 이벤트(`event_name`)가 없음")
         return
