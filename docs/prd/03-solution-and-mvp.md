@@ -2,7 +2,7 @@
 
 | 제품 | 버전 | 최종 수정 | 관련 가설 |
 |---|---|---|---|
-| OSS_BusanReuseMap | 0.1 | 2026-12-09 | H1, H2, H3 |
+| OSS_BusanReuseMap | 0.2 | 2026-12-09 | H1, H2, H3 |
 
 ## 1. 솔루션 개요
 
@@ -22,7 +22,7 @@
 |---|---|---|---|
 | 센텀시티 잔여자재 지도(GeoJSON) 및 목록 탐색 | In | H1 | 1인 3일. 센텀시티 시범 구역 한정, 합성 데이터 배지 명시 |
 | 조건 필터(품목·수량) 및 매칭 점수 계산 | In | H1, H2 | 1인 2일. 핵심 가치 제안 |
-| 매칭 카드 A/B 레이아웃(`abMatchCardLayout` 플래그) | In | H2 | 1인 2일. `control` vs `treatment`(매칭 점수 배지+강조 CTA) |
+| 매칭 카드 A/B 레이아웃(`abMatchCardLayout` 플래그) | In | H2 | 1인 2일. `control` vs `treatment`(매칭 점수 배지+강조 CTA + Cycle 1 피드백 반영: 사진 썸네일·상차/분할 픽업 배지) |
 | 문의/연결 요청 버튼 + Concierge 폼 연동 | In | H1, H2 | 1인 1일. **측정 장치** (`material_inquiry_clicked` 수집) |
 | 이벤트 로깅 및 A/B 변형 할당 모듈 | In | H1, H2 | 1인 1일. **측정 장치** (`ab_variant_assigned` 등 6종) |
 | 간소화 자재 등록 폼(로컬/임시 저장) | In | H3 | 1인 2일. MS2 공급자 등록 시간(`M3`) 검증용 프로토타입 |

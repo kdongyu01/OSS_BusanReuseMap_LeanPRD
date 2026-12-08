@@ -2,7 +2,7 @@
 
 | 제품 | 버전 | 최종 수정 | 관련 가설 |
 |---|---|---|---|
-| OSS_BusanReuseMap | 0.1 | 2026-12-09 | H1, H2, H3, H4 |
+| OSS_BusanReuseMap | 0.2 | 2026-12-09 | H1, H2, H3, H4 |
 
 ## 1. 마일스톤 개요
 
@@ -20,7 +20,7 @@
 - MVP 유형: Single-feature + Wizard of Oz(정적 GeoJSON) + Concierge 문의 폼
 - 산출물: 센텀시티 시범 자재 12건 지도/목록 배포(GitHub Pages), Concierge 문의 폼, 잠재 수요자 10명(최소 5명) 정량·정성 테스트 로그
 - 종료 조건: M1 매칭 카드 대비 문의 클릭률 ≥ 35% (N ≥ 10 기준)
-- Go: MS1 착수 (`abMatchCardLayout` A/B 실험 및 도메인 자문 합류)
+- Go: **[Cycle 1 잠정 Go — 시뮬레이션 40.0% 통과]** MS1 착수 (`abMatchCardLayout` A/B 실험에 사진·상차 배지 반영 + 잠재 수요자 5명 이상 실측 재검증 병행)
 - No-Go: M1 < 20% → Pivot 옵션 P1(대학·공방 소량 수요 집중) 또는 P2(주간 알림 다이제스트 축소) 실행. 20~34% → 자재 정보·사진 보완 후 1사이클 재실험
 - 담당: PM(본인 0.4 FTE), 풀스택(본인 0.6 FTE)
 
