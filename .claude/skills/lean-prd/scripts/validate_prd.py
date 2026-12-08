@@ -352,31 +352,76 @@ BASE_RULES = [
 ]
 
 # ---------------------------------------------------------------------------
-# 학생 확장 지점 (과제 Part A-3): 아래에 함수를 추가하고 CUSTOM_RULES 에 등록
-# 예시 규칙 두 개가 주석으로 있다. 참고해서 자신만의 규칙을 최소 2개 작성할 것.
+# 학생 확장 지점 (과제 Part A-3): 커스텀 검사 규칙 3종 등록
 # ---------------------------------------------------------------------------
 
-# def rule_events_match(prd: Path, r: Report) -> None:
-#     """04 §3 이벤트 이름과 05 §4 이벤트 이름이 일치하는지."""
-#     ev = re.compile(r"`([a-z_]+)`")
-#     e04 = set(ev.findall(section(read(prd, "04-requirements.md"), "## 3. 비기능 요구사항")))
-#     e05 = set(ev.findall(section(read(prd, "05-metrics.md"), "## 4. 측정 방법과 이벤트")))
-#     if e04 != e05:
-#         r.fail(f"[events] 04/05 이벤트 불일치: 04에만 {sorted(e04 - e05)}, 05에만 {sorted(e05 - e04)}")
-#     else:
-#         r.ok("[events] 04/05 이벤트 이름 일치")
+EVENT_RE = re.compile(r"`([a-z][a-z0-9]*_[a-z0-9_]+)`")
+E_ID_RE = re.compile(r"\bE\d+\b")
 
-# def rule_team_fte(prd: Path, r: Report) -> None:
-#     """07 §1 역할 표의 FTE 열에 숫자가 있는지."""
-#     rows = table_rows(section(read(prd, "07-team.md"), "## 1. 역할과 책임"))
-#     for row in rows:
-#         if len(row) >= 4 and not re.search(r"\d", row[3]):
-#             r.fail(f"[team] 07 §1 '{row[0]}' 투입(FTE)에 숫자 없음")
-#     r.ok("[team] FTE 검사 완료")
+
+def rule_events_match(prd: Path, r: Report) -> None:
+    """커스텀 1: 04 §3 비기능 요구사항의 이벤트 이름과 05 §4 측정 이벤트 이름이 1:1 일치하는지 검사."""
+    s04 = section(read(prd, "04-requirements.md"), "## 3. 비기능 요구사항")
+    s05 = section(read(prd, "05-metrics.md"), "## 4. 측정 방법과 이벤트")
+    e04 = set(EVENT_RE.findall(s04))
+    e05 = set(EVENT_RE.findall(s05))
+    if not e04 or not e05:
+        r.fail(f"[custom:events] 04 §3({len(e04)}개) 또는 05 §4({len(e05)}개)에 snake_case 이벤트(`event_name`)가 없음")
+        return
+    if e04 != e05:
+        r.fail(
+            f"[custom:events] 04/05 이벤트 불일치 — "
+            f"04에만 있음: {sorted(e04 - e05)}, 05에만 있음: {sorted(e05 - e04)}"
+        )
+    else:
+        r.ok(f"[custom:events] 04/05 이벤트 {len(e04)}개 일치")
+
+
+def rule_team_fte_and_milestones(prd: Path, r: Report) -> None:
+    """커스텀 2: 07 §1 역할 표의 투입(FTE) 열에 숫자가 있고, 담당 마일스톤(MS#)이 연결되어 있는지 검사."""
+    rows = table_rows(section(read(prd, "07-team.md"), "## 1. 역할과 책임"))
+    if not rows:
+        r.fail("[custom:team] 07 §1 역할 표를 찾지 못함")
+        return
+    for row in rows:
+        role = row[0] if row else "(이름 없음)"
+        if len(row) < 6:
+            r.fail(f"[custom:team] 07 §1 '{role}' 행이 6열 미만")
+            continue
+        if not NUMBER_RE.search(row[3]):
+            r.fail(f"[custom:team] 07 §1 '{role}' 투입(FTE) 열에 숫자 없음 → '{row[3]}'")
+        if not MS_ID_RE.search(row[4]):
+            r.fail(f"[custom:team] 07 §1 '{role}' 담당 마일스톤 열에 MS# 없음 → '{row[4]}'")
+    r.ok("[custom:team] 07 역할 표 FTE·마일스톤 검사 완료")
+
+
+def rule_experiment_thresholds(prd: Path, r: Report) -> None:
+    """커스텀 3: 06 §2에 E# 실험 블록이 존재하고, 06 §3 판단 기준 표의 통과/실패 임계값에 숫자가 있는지 검사."""
+    t06 = read(prd, "06-experiment-plan.md")
+    s06_design = section(t06, "## 2. 실험 설계")
+    exp_ids = sorted(set(E_ID_RE.findall(s06_design)))
+    if not exp_ids:
+        r.fail("[custom:exp] 06 §2 실험 설계에 E# 블록 없음")
+    rows = table_rows(section(t06, "## 3. 판단 기준"))
+    if not rows:
+        r.fail("[custom:exp] 06 §3 판단 기준 표 없음")
+        return
+    for row in rows:
+        exp = row[0] if row else "(미상)"
+        if len(row) < 5:
+            r.fail(f"[custom:exp] 06 §3 '{exp}' 행이 5열 미만")
+            continue
+        if not NUMBER_RE.search(row[2]) or not NUMBER_RE.search(row[3]):
+            r.fail(f"[custom:exp] 06 §3 '{exp}' 통과('{row[2]}') 또는 실패('{row[3]}') 임계값에 숫자 없음")
+        if not row[4] or row[4] in ("—", "-"):
+            r.fail(f"[custom:exp] 06 §3 '{exp}' 회색 지대 처리 규칙 비어 있음")
+    r.ok(f"[custom:exp] 06 실험({len(exp_ids)}개) 및 숫자 임계값 검사 완료")
+
 
 CUSTOM_RULES: list = [
-    # rule_events_match,
-    # rule_team_fte,
+    rule_events_match,
+    rule_team_fte_and_milestones,
+    rule_experiment_thresholds,
 ]
 
 # ---------------------------------------------------------------------------
